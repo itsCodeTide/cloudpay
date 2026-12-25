@@ -40,6 +40,7 @@ public class TransactionPersistenceMapper {
         entity.setReceiverUpiId(domain.getReceiverUpiId());
         entity.setAmount(domain.getAmount());
         entity.setRemark(domain.getRemark());
+        entity.setIdempotencyKey(domain.getIdempotencyKey());
         entity.setStatus(domain.getStatus());
         entity.setCreatedAt(domain.getCreatedAt());
         entity.setCompletedAt(domain.getCompletedAt());

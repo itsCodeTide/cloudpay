@@ -1,111 +1,75 @@
-# CloudPay — UPI Payment Platform
+# CloudPay
 
-Full-stack fintech application with Supabase authentication, real-time wallet transfers, Razorpay integration, and a Next.js 16 frontend.
+CloudPay is an educational payment orchestration and ledger engineering platform. Wallet movements are synthetic sandbox activity. Razorpay support is test-mode only and currently fails closed until the backend provider adapter and credentials are configured. The project does not initiate UPI or bank settlement.
 
-## ✅ Current Status — All Systems Working
+## Current architecture
 
-| Service | Status | URL |
-|---------|--------|-----|
-| Frontend (Next.js 16) | ✅ Live | http://localhost:3000 |
-| Backend API (Spring Boot) | ✅ Live | http://localhost:8080 |
-| Database (Supabase PostgreSQL) | ✅ Connected | Cloud |
-| Auth (Supabase Auth) | ✅ Working | Email/Password |
-
-## Monorepo Layout
-
+```mermaid
+flowchart LR
+  Browser --> Next[Next.js 16 / TypeScript]
+  Next -->|presentation proxy| API[Spring Boot 4.2 / Java 21+]
+  API --> PG[(PostgreSQL + Flyway)]
+  API --> Auth[Clerk session JWT / JWKS]
+  PG --> Outbox[Transactional outbox rows]
+  Outbox -. publisher is pending .-> Kafka[(Kafka)]
+  API -. rate limit/cache integration pending .-> Redis[(Redis)]
 ```
-├── app/           Next.js App Router pages + API routes (auth, payments, dashboard)
-├── frontend/      Shared client services, auth context, Supabase helpers
-├── backend/       Spring Boot 3 · Java 21 · Supabase PostgreSQL
-├── supabase/      Database schema (schema.sql)
-└── scripts/       Startup scripts
-```
+<img width="2756" height="2394" alt="image" src="https://github.com/user-attachments/assets/c204432c-7dae-458b-8eaf-d9faf0390123" />
 
-## Features
 
-| Module | Capabilities |
-|--------|-------------|
-| **Auth** | Register, Login (Email/Password), OAuth-ready JWT |
-| **Users** | Profile, Auto-generate UPI ID (name@cloudpay) |
-| **Banking** | Auto-seeded bank account (₹50,000 test balance) |
-| **Payments** | UPI Transfer (instant ledger), Transaction History |
-| **QR** | Generate payment QR, Pay via QR payload |
-| **Razorpay** | Gateway integration (test mode) |
+Next.js is the UI and safe request proxy. Spring is authoritative for the existing transfer path. Flyway V8 adds immutable journal/entry tables, minor-unit amounts, persistent intent/refund/reconciliation/webhook/outbox storage, and a paise opening-balance backfill. The current application still has legacy account balance projections and some non-financial Next.js endpoints; see [known gaps](#implementation-status).
 
-## Tech Stack
+## Payment and ledger model
 
-**Frontend:** Next.js 16, TypeScript, Tailwind CSS, ShadCN UI  
-**Backend:** Spring Boot 3, Java 21, Supabase PostgreSQL  
-**Auth & DB:** Supabase (Auth + PostgreSQL with RLS)  
-**Payments:** Razorpay (test keys configured)
+Internal transfers are synthetic sandbox ledger activity. A transfer locks the source and destination account records in stable UUID order, updates balance projections, records transaction history, posts a debit and credit in integer paise, and creates an outbox row in one Spring database transaction. PostgreSQL checks journal balance at commit and prevents journal/entry updates and deletes. Corrections need reversal or adjustment journals.
 
-## Quick Start
+When `DEMO_MODE=true`, a user's first wallet account receives the server-configured `DEMO_INITIAL_BALANCE_MINOR` (default 500,000 paise / ₹5,000) through a balanced opening journal. The browser cannot choose this amount, and a unique journal reference prevents a second opening credit for that user.
 
-### ⚡ One-Command Startup (Frontend + Backend)
+INR values are represented as `BigDecimal` at the API boundary and converted with exact scale to `BIGINT` paise before ledger posting. The browser amount can request a transfer, but it cannot authorize an external payment credit. Razorpay endpoints return 503 while unavailable; there is no missing-secret success path.
+
+## Repository
+
+- `app/`, `components/`, `frontend/`: Next.js app, UI and client services.
+- `backend/`: Spring Boot modular monolith, JPA, Spring Security and Flyway.
+- `backend/src/main/resources/db/migration/`: additive schema history.
+- `supabase/schema.sql`: Supabase setup/schema reference for the legacy profile and account model.
+- `docker-compose.yml`: PostgreSQL, Redis, Kafka, backend and frontend development stack.
+- `docs/`: architecture and operating notes.
+
+## Local development
+
+Prerequisites: Node.js 24+, pnpm 12, Java 21+, Docker Desktop, a Supabase project for PostgreSQL/profile storage, and a Clerk instance for sign-in. Copy `.env.example` to `.env` and configure Clerk and Supabase. No payment secret is needed for local wallet sandbox behavior.
+
+Apply `supabase/schema.sql` to the Supabase project for existing Next.js registration/profile flows. Spring Flyway applies its schema to local PostgreSQL. The `/api/auth/sync` proxy creates the authenticated user profile in Spring's database after login so wallet operations can resolve that Supabase user ID.
 
 ```powershell
-pnpm run start:all
+pnpm install --frozen-lockfile
+pnpm build
+pnpm exec tsc --noEmit
+docker compose up -d postgres redis kafka
+Set-Location backend
+./mvnw.cmd test
+./mvnw.cmd package
 ```
 
-*Or start just the frontend (no Java required):*
-```powershell
-pnpm dev
-# Open: http://localhost:3000
-```
+The Spring datasource defaults to local PostgreSQL through `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD`; Supabase PostgreSQL can be selected with `SUPABASE_DB_URL`, `SUPABASE_DB_USER`, and `SUPABASE_DB_PASSWORD`. Flyway migrations run at application startup. The backend validates Clerk session JWTs using Clerk issuer/JWKS settings. See [Render deployment](docs/deployment/RENDER.md) for the Clerk claims and Supabase session-pooler configuration.
 
-> **The app works without the Spring Boot backend** — all auth, payments, and data are handled by Next.js API routes talking directly to Supabase.
+## Razorpay test mode
 
-### 🛠️ Full Stack (with Spring Boot backend)
+Set server-only `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` only after a server-side gateway adapter is implemented and validated. `NEXT_PUBLIC_RAZORPAY_KEY_ID` may contain only a public test key. Today the Next route intentionally responds with 503 and no payment is created or credited. Never use a browser-supplied amount as proof of capture.
 
-```powershell
-# Terminal 1 — Frontend
-pnpm dev
+## API
 
-# Terminal 2 — Backend
-cd backend
-.\mvnw.cmd spring-boot:run
+Current Spring routes include `/api/v1/auth/*`, `/api/v1/users/*`, `/api/v1/bank-accounts/*`, `/api/v1/transactions/*`, `/api/v1/qr/*`, `/api/v1/dashboard/*`, and `/api/v1/admin/*`. OpenAPI is available at `/v3/api-docs` and Swagger UI at `/swagger-ui.html` when the backend runs. Some requested orchestration endpoints have schema groundwork but are not yet exposed.
 
-# Docker
-docker compose up --build
-```
+## Implementation status
 
-## Architecture: How It Works
+This branch is an incremental hardening milestone, not a claim that every requested production feature is complete. The verified work includes Boot 4.2 dependency alignment, correction of the pre-existing compile breaks, additive ledger schema/backfill, transactional locked transfer ledger posting, outbox persistence, transfer idempotency lookup, Next transfer/QR/history and account/PIN/UPI proxying, fail-closed gateway behavior, and removal of unverified/local token fallbacks and login-time demo balance creation.
 
-```
-Browser → Next.js (/api/* routes) → Supabase (Auth + PostgreSQL)
-                                  → Razorpay (payment gateway)
-```
+Remaining work includes a Razorpay provider adapter and signed webhook processor, an outbox publisher/consumer with retry, real Redis rate limiting, full idempotency response persistence and race replay, refund and reconciliation services/controllers, merchant and admin RBAC completion, ledger integrity reporting, comprehensive integration/security/E2E tests, seeded coherent sandbox data, dashboard/API migration, deployment hardening, and CI dependency/security scanning. Existing account balances remain compatibility projections that require ongoing ledger reconciliation.
 
-All API routes live in `app/api/`:
-- `POST /api/auth/register` — creates user in Supabase Auth + public.users + seeds ₹50,000 bank account
-- `POST /api/auth/login` — authenticates via Supabase, returns JWT
-- `POST /api/auth/sync` — syncs OAuth sessions (Google)
-- `GET  /api/users/me` — current user profile
-- `GET  /api/dashboard` — balance + stats
-- `POST /api/users/upi-id` — generate UPI ID
-- `POST /api/transactions/send` — atomic wallet transfer
-- `GET  /api/transactions` — paginated history
-- `GET  /api/qr/generate` — UPI QR payload
-- `POST /api/qr/pay` — pay via QR
-- `POST /api/razorpay` — create Razorpay order
-- `PUT  /api/razorpay` — verify payment signature
+See [architecture](docs/ARCHITECTURE.md), [payment flow](docs/PAYMENT_FLOW.md), [ledger design](docs/LEDGER_DESIGN.md), [security](docs/SECURITY.md), and [testing](docs/TESTING.md).
 
-## Money Transfer Flow
+For Vercel frontend setup and the separately hosted Spring API, see [Vercel deployment](docs/deployment/VERCEL.md).
 
-1. **Register / Login** at http://localhost:3000
-2. Your account is auto-created with:
-   - UPI ID: `yourname@cloudpay`
-   - Test bank balance: **₹50,000**
-3. **Send money**: Sidebar → Send Money → Enter receiver's UPI ID → Amount → Send
-4. **Receive money**: Your QR code shows under "Receive Money"
-5. **Test accounts** available: `alex@cloudpay`, `labh@cloudpay`
-
-## Important Notes
-
-- Money transfer is **internal CloudPay-to-CloudPay ledger** — not real bank settlement
-- For real UPI settlement you need NPCI registration + bank partnership
-- Razorpay in test mode: use `success@razorpay` as test UPI, or card `4111 1111 1111 1111`
-
-## License
-
-MIT
+Render Blueprint setup is in [Render deployment](docs/deployment/RENDER.md).

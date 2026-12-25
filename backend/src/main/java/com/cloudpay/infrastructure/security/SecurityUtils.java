@@ -11,7 +11,7 @@ public final class SecurityUtils {
     public static UUID currentUserId() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !(auth.getPrincipal() instanceof Jwt jwt)) throw new AccessDeniedException("Authentication required");
-        try { return UUID.fromString(jwt.getSubject()); }
+        try { return CloudPayUserId.fromSubject(jwt.getSubject()); }
         catch (IllegalArgumentException ex) { throw new AccessDeniedException("Invalid authentication subject"); }
     }
 }
