@@ -14,7 +14,7 @@ Open **Project Settings > Database > Connect** and select the **Session pooler**
 
 ```text
 SUPABASE_DB_URL=jdbc:postgresql://<session-pooler-host>:5432/postgres?sslmode=require
-SUPABASE_DB_USER=postgres.<project-ref>
+SUPABASE_DB_USER=postgres.mgkihqlucrzghwzicptd
 SUPABASE_DB_PASSWORD=<rotated-database-password>
 ```
 
@@ -40,9 +40,9 @@ Save the template, then sign out and sign in again so the browser receives a tok
 
 For a new deployment, choose **New > Blueprint**, connect `itsCodeTide/cloudpay`, and select `version-2`. Enter the three database values above and `SUPABASE_SECRET_KEY` / `CLERK_SECRET_KEY` when Render prompts for secrets.
 
-For already-created `cloudpay-api-kdfx` and `cloudpay-web-kdfx` services, Render does not overwrite existing `sync:false` values during Blueprint sync. Add or update these manually in each service's **Environment** page:
+For already-created `cloudpay-api-kdfx` and `cloudpay-web-kdfx` services, Render does not overwrite existing `sync:false` values during Blueprint sync. Set or verify these manually in each service's **Environment** page:
 
-- `cloudpay-api`: `SUPABASE_DB_URL`, `SUPABASE_DB_USER`, `SUPABASE_DB_PASSWORD`.
+- `cloudpay-api`: `SUPABASE_DB_URL`, `SUPABASE_DB_USER=postgres.mgkihqlucrzghwzicptd`, `SUPABASE_DB_PASSWORD`.
 - `cloudpay-web`: `SUPABASE_SECRET_KEY`, `CLERK_SECRET_KEY`.
 
 The Blueprint is configured for the `cloudpay-web-kdfx.onrender.com` origin. If Render gives the service another hostname, update `CLERK_AUTHORIZED_PARTIES` on the frontend and `CORS_ALLOWED_ORIGINS` on the API to match it exactly, then redeploy both services.
