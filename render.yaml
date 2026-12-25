@@ -78,7 +78,7 @@ services:
           name: cloudpay-db
           property: password
       - key: CORS_ALLOWED_ORIGINS
-        value: https://cloudpay-web.onrender.com
+        value: https://cloudpay-web-rh2d.onrender.com
       - key: DEMO_MODE
         value: "true"
       - key: DEMO_INITIAL_BALANCE_MINOR

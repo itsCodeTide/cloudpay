@@ -29,7 +29,7 @@ Check these URLs:
 - Backend health: `https://<your-cloudpay-api-domain>/actuator/health`
 - Backend API docs: `https://<your-cloudpay-api-domain>/swagger-ui.html`
 
-The frontend Blueprint sets its backend API address through Render's private service reference. Its proxy adds the internal HTTP scheme automatically. The backend CORS origin is set to `https://cloudpay-web.onrender.com`; if Render assigns a different public hostname, update `CORS_ALLOWED_ORIGINS` in the API service to the exact frontend origin.
+The frontend Blueprint sets its backend API address through Render's private service reference. Its proxy adds the internal HTTP scheme automatically. The backend CORS origin is set to `https://cloudpay-web-rh2d.onrender.com` for the current Render resource. If Render assigns a different public hostname, update `CORS_ALLOWED_ORIGINS` in the API service to the exact frontend origin.
 
 `DEMO_MODE=true` enables synthetic sandbox activity only. It does not settle real UPI payments. Razorpay routes remain disabled. Free Render web services can spin down when idle and free Postgres expires after 30 days; this setup is for a demo, not production financial traffic.
 
