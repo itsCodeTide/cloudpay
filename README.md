@@ -67,3 +67,5 @@ This branch is an incremental hardening milestone, not a claim that every reques
 Remaining work includes a Razorpay provider adapter and signed webhook processor, an outbox publisher/consumer with retry, real Redis rate limiting, full idempotency response persistence and race replay, refund and reconciliation services/controllers, merchant and admin RBAC completion, ledger integrity reporting, comprehensive integration/security/E2E tests, seeded coherent sandbox data, dashboard/API migration, deployment hardening, and CI dependency/security scanning. Existing account balances remain compatibility projections that require ongoing ledger reconciliation.
 
 See [architecture](docs/ARCHITECTURE.md), [payment flow](docs/PAYMENT_FLOW.md), [ledger design](docs/LEDGER_DESIGN.md), [security](docs/SECURITY.md), and [testing](docs/TESTING.md).
+
+For Vercel frontend setup and the separately hosted Spring API, see [Vercel deployment](docs/deployment/VERCEL.md).
