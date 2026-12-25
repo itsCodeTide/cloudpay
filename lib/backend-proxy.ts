@@ -2,8 +2,10 @@ import { NextResponse } from 'next/server'
 
 /** Forwards authenticated API calls without moving financial logic into Next.js. */
 export async function backendProxy(request: Request, path: string) {
-  const base = process.env.BACKEND_API_URL || process.env.NEXT_PUBLIC_API_URL
-  if (!base) return NextResponse.json({ message: 'Backend API is not configured' }, { status: 503 })
+  const configuredBase = process.env.BACKEND_API_URL || process.env.NEXT_PUBLIC_API_URL
+  if (!configuredBase) return NextResponse.json({ message: 'Backend API is not configured' }, { status: 503 })
+  // Render Blueprint service references provide the private host:port without a scheme.
+  const base = /^https?:\/\//i.test(configuredBase) ? configuredBase : `http://${configuredBase}`
   const headers = new Headers({ Accept: 'application/json' })
   for (const name of ['authorization', 'content-type', 'x-request-id']) {
     const value = request.headers.get(name)

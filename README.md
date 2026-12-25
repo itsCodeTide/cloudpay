@@ -69,3 +69,5 @@ Remaining work includes a Razorpay provider adapter and signed webhook processor
 See [architecture](docs/ARCHITECTURE.md), [payment flow](docs/PAYMENT_FLOW.md), [ledger design](docs/LEDGER_DESIGN.md), [security](docs/SECURITY.md), and [testing](docs/TESTING.md).
 
 For Vercel frontend setup and the separately hosted Spring API, see [Vercel deployment](docs/deployment/VERCEL.md).
+
+Render Blueprint setup is in [Render deployment](docs/deployment/RENDER.md).
