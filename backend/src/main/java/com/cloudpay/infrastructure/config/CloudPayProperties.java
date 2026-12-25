@@ -16,6 +16,7 @@ public class CloudPayProperties {
     private boolean demoMode = false;
     private long demoInitialBalanceMinor = 500000;
     private Supabase supabase = new Supabase();
+    private Clerk clerk = new Clerk();
     private Redis redis = new Redis();
     private Events events = new Events();
     private Messaging messaging = new Messaging();
@@ -32,6 +33,12 @@ public class CloudPayProperties {
         private String url;
         private String publishableKey;
         private String secretKey;
+        private String jwksUrl;
+    }
+
+    @Getter @Setter
+    public static class Clerk {
+        private String issuerUrl;
         private String jwksUrl;
     }
 

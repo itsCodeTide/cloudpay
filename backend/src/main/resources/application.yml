@@ -20,12 +20,13 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: false
+        default_schema: cloudpay
   flyway:
     enabled: true
     locations: classpath:db/migration
     fail-on-missing-locations: true
-    default-schema: public
-    schemas: public
+    default-schema: cloudpay
+    schemas: cloudpay
     create-schemas: true
     baseline-on-migrate: true
     baseline-version: 0
@@ -34,7 +35,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${SUPABASE_ISSUER_URI:}
+          issuer-uri: ${CLERK_ISSUER_URL:}
 
 server:
   # Render provides PORT for web services. SERVER_PORT remains the local/Docker Compose fallback.
@@ -53,6 +54,9 @@ cloudpay:
     publishable-key: ${SUPABASE_PUBLISHABLE_KEY:}
     secret-key: ${SUPABASE_SECRET_KEY:}
     jwks-url: ${SUPABASE_JWKS_URL:}
+  clerk:
+    issuer-url: ${CLERK_ISSUER_URL:}
+    jwks-url: ${CLERK_JWKS_URL:}
 
 springdoc:
   api-docs:

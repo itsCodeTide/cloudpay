@@ -29,14 +29,11 @@ Add these in Project Settings > Environment Variables for Production and Preview
 
 Do not add `NEXT_PUBLIC_API_URL` unless you deliberately want it available in browser code; the current proxy uses the private `BACKEND_API_URL`. Razorpay variables are unnecessary because the current gateway route intentionally returns 503.
 
-## Supabase Auth settings
+## Clerk settings
 
-In Supabase Auth URL Configuration, set the Site URL to the production domain. Add exact callback URLs for production and local development:
+Set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `CLERK_ISSUER_URL`, and `CLERK_AUTHORIZED_PARTIES` for each environment. In Clerk Dashboard > Sessions > Customize session token, add `email`, `full_name`, and `phone` claims as documented in the Render deployment guide. Clerk owns sign-in and callback routing.
 
-- `https://<your-vercel-domain>/auth/callback`
-- `http://localhost:3000/auth/callback`
-
-For Preview deployments, Supabase supports wildcard redirect patterns; use the documented Vercel pattern `https://*-<team-or-account-slug>.vercel.app/**` and replace the slug with the account/team value. Keep the production callback exact. Enable Email/Password in Supabase Auth. For Google login, configure the Google provider in Supabase and its OAuth credentials there; CloudPay no longer accepts a caller-supplied email as Google authentication.
+Use the production and preview origins in Clerk's allowed origins / redirect URL settings as appropriate.
 
 Apply `supabase/schema.sql` to the Supabase project for the existing Next.js registration/profile tables. The Spring service needs its own reachable PostgreSQL database with Flyway migrations enabled. Do not point the Spring service at an already initialized Supabase schema without planning the migration baseline; this repository has both Supabase setup SQL and Spring Flyway history.
 

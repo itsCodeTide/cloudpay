@@ -1,36 +1,60 @@
-# Deploy CloudPay on Render with the Blueprint
+# Deploy CloudPay on Render with Supabase and Clerk
 
-The repository-root `render.yaml` creates three Render resources from branch `version-2`: the Next.js frontend, Spring Boot API, and a PostgreSQL database. The API and database are placed in Singapore; the frontend proxies API requests over Render's private service network.
+The root `render.yaml` defines two services on `version-2`: the Next.js frontend and Spring Boot API. PostgreSQL is hosted by Supabase; the Blueprint does not create a Render database. The web service calls the API over Render's private network.
 
-## Before creating the Blueprint
+## 1. Rotate exposed credentials
 
-1. Rotate the Supabase server secret and database password that were pasted into chat. Also rotate the Clerk secret if it was a real key; this app uses Supabase Auth, not Clerk.
-2. In Supabase, open SQL Editor and run `supabase/schema.sql` for the frontend profile/auth tables.
-3. Keep the backend database separate. The Blueprint creates Render Postgres for Spring/Flyway, avoiding a collision between the repository's Supabase setup SQL and Spring migrations.
+The Supabase secret key, Supabase database password, and Clerk secret key pasted into chat should be considered exposed. Rotate each in its provider dashboard and use only the replacement values in Render. Never commit those values or put them in `NEXT_PUBLIC_*` variables.
 
-## Create the Render services
+## 2. Prepare Supabase
 
-1. Sign in to Render and choose **New > Blueprint**.
-2. Connect `itsCodeTide/cloudpay` and select branch `version-2`.
-3. Confirm Render detects the repository-root `render.yaml`.
-4. When prompted for `SUPABASE_SECRET_KEY`, enter the newly rotated Supabase server secret. Do not paste the old exposed value.
-5. Review the resources and create the Blueprint. The database is configured as Free for a no-cost demo; Render Free Postgres expires after 30 days. Upgrade the database before then if you need the data to persist.
-6. Wait for `cloudpay-api` and `cloudpay-web` to finish deploying. If a deployment fails, open that service's Logs and fix startup, migration, or configuration errors before continuing.
+In the Supabase SQL Editor, run `supabase/schema.sql`. For an existing CloudPay database, apply the Clerk identity migration in `supabase/clerk_auth_migration.sql` as well. Spring/Flyway creates its tables in the separate `cloudpay` schema; the Supabase profile integration uses `public.users`.
 
-The Supabase URL and publishable key are public client configuration and are included in the Blueprint. Clerk and Razorpay are not needed for the current Supabase login and synthetic wallet sandbox. The Supabase database connection values you pasted are not used by this Blueprint; Render Postgres supplies backend persistence. Supabase recommends checking connection mode and IPv4/IPv6 support when connecting external hosts to its direct database endpoint.
+Open **Project Settings > Database > Connect** and select the **Session pooler**. Render services use IPv4, while the direct Supabase database endpoint may be IPv6-only. Set these values on `cloudpay-api`:
 
-## Finish Supabase Auth setup
+```text
+SUPABASE_DB_URL=jdbc:postgresql://<session-pooler-host>:5432/postgres?sslmode=require
+SUPABASE_DB_USER=postgres.<project-ref>
+SUPABASE_DB_PASSWORD=<rotated-database-password>
+```
 
-After the frontend deploys, copy its `https://...onrender.com` URL. In Supabase **Authentication > URL Configuration**, set that as the Site URL and add `https://<your-cloudpay-web-domain>/auth/callback` to Redirect URLs. Add a wildcard preview redirect only if you enable preview deployments.
+Use the session pooler's host shown in your dashboard. Do not use the direct `db.<project-ref>.supabase.co` host for Render if it is unavailable over IPv4. Flyway runs at API startup.
 
-Check these URLs:
+## 3. Configure Clerk
 
-- Frontend: `https://<your-cloudpay-web-domain>/`
-- Backend health: `https://<your-cloudpay-api-domain>/actuator/health`
-- Backend API docs: `https://<your-cloudpay-api-domain>/swagger-ui.html`
+The supplied publishable key identifies the Clerk development instance `steady-dinosaur-2443.clerk.accounts.dev`; verify it still matches the instance you intend to use. Set `CLERK_SECRET_KEY` on the frontend using a newly rotated Clerk secret.
 
-The frontend Blueprint sets its backend API address through Render's private service reference. Its proxy adds the internal HTTP scheme automatically. The backend CORS origin is set to `https://cloudpay-web-rh2d.onrender.com` for the current Render resource. If Render assigns a different public hostname, update `CORS_ALLOWED_ORIGINS` in the API service to the exact frontend origin.
+The backend requires user profile claims in Clerk session JWTs. In Clerk Dashboard, open **Sessions > Customize session token** and set the claims to:
 
-`DEMO_MODE=true` enables synthetic sandbox activity only. It does not settle real UPI payments. Razorpay routes remain disabled. Free Render web services can spin down when idle and free Postgres expires after 30 days; this setup is for a demo, not production financial traffic.
+```json
+{
+  "email": "{{user.primary_email_address}}",
+  "full_name": "{{user.full_name}}",
+  "phone": "{{user.primary_phone_number}}"
+}
+```
 
-Render Blueprint references: [Blueprint YAML](https://render.com/docs/blueprint-spec), [Free instance limitations](https://render.com/docs/free). Supabase database connection guidance: [Connect to Postgres](https://supabase.com/docs/guides/database/connecting-to-postgres).
+Save the template, then sign out and sign in again so the browser receives a token with the new claims. The app's sign-in and sign-up pages use Clerk. Supabase Auth is not used for identity.
+
+## 4. Create or sync the Blueprint
+
+For a new deployment, choose **New > Blueprint**, connect `itsCodeTide/cloudpay`, and select `version-2`. Enter the three database values above and `SUPABASE_SECRET_KEY` / `CLERK_SECRET_KEY` when Render prompts for secrets.
+
+For already-created `cloudpay-api-kdfx` and `cloudpay-web-kdfx` services, Render does not overwrite existing `sync:false` values during Blueprint sync. Add or update these manually in each service's **Environment** page:
+
+- `cloudpay-api`: `SUPABASE_DB_URL`, `SUPABASE_DB_USER`, `SUPABASE_DB_PASSWORD`.
+- `cloudpay-web`: `SUPABASE_SECRET_KEY`, `CLERK_SECRET_KEY`.
+
+The Blueprint is configured for the `cloudpay-web-kdfx.onrender.com` origin. If Render gives the service another hostname, update `CLERK_AUTHORIZED_PARTIES` on the frontend and `CORS_ALLOWED_ORIGINS` on the API to match it exactly, then redeploy both services.
+
+The old `cloudpay-db-kdfx` Render database from the earlier Blueprint is no longer referenced. Removing a resource from a Blueprint leaves it unmanaged; inspect it and delete it manually in Render only if you confirm it contains no data you need.
+
+## 5. Verify the deployment
+
+- Frontend: `https://cloudpay-web-kdfx.onrender.com/`
+- API health: `https://cloudpay-api-kdfx.onrender.com/actuator/health`
+- API docs: `https://cloudpay-api-kdfx.onrender.com/swagger-ui.html`
+
+Sign up through Clerk, open the app, and confirm the profile sync finishes. Then try a sandbox wallet transfer between two CloudPay users. `DEMO_MODE=true` creates synthetic ledger activity only; it does not settle real UPI payments. Razorpay remains separate and requires its own test credentials and webhook configuration before use. Render free web services can sleep when idle.
+
+References: [Render Blueprint specification](https://render.com/docs/blueprint-spec), [Render infrastructure as code](https://render.com/docs/infrastructure-as-code), [Supabase Postgres connections](https://supabase.com/docs/guides/database/connecting-to-postgres), [Clerk custom session token claims](https://clerk.com/docs/guides/sessions/customize-session-tokens).

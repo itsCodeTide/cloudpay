@@ -9,7 +9,7 @@ flowchart LR
   Browser --> Next[Next.js 16 / TypeScript]
   Next -->|presentation proxy| API[Spring Boot 4.2 / Java 21+]
   API --> PG[(PostgreSQL + Flyway)]
-  API --> Auth[Supabase Auth / JWKS]
+  API --> Auth[Clerk session JWT / JWKS]
   PG --> Outbox[Transactional outbox rows]
   Outbox -. publisher is pending .-> Kafka[(Kafka)]
   API -. rate limit/cache integration pending .-> Redis[(Redis)]
@@ -36,7 +36,7 @@ INR values are represented as `BigDecimal` at the API boundary and converted wit
 
 ## Local development
 
-Prerequisites: Node.js 24+, pnpm 12, Java 21+ (Java 24 was used for local verification), Docker Desktop, and a Supabase Auth project for sign-in. Copy `.env.example` to `.env` and set Supabase values. No payment secret is needed for local wallet sandbox behavior.
+Prerequisites: Node.js 24+, pnpm 12, Java 21+, Docker Desktop, a Supabase project for PostgreSQL/profile storage, and a Clerk instance for sign-in. Copy `.env.example` to `.env` and configure Clerk and Supabase. No payment secret is needed for local wallet sandbox behavior.
 
 Apply `supabase/schema.sql` to the Supabase project for existing Next.js registration/profile flows. Spring Flyway applies its schema to local PostgreSQL. The `/api/auth/sync` proxy creates the authenticated user profile in Spring's database after login so wallet operations can resolve that Supabase user ID.
 
@@ -50,7 +50,7 @@ Set-Location backend
 ./mvnw.cmd package
 ```
 
-The Spring datasource defaults to local PostgreSQL through `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD`; Supabase PostgreSQL can be selected with `SUPABASE_DB_URL`, `SUPABASE_DB_USER`, and `SUPABASE_DB_PASSWORD`. Flyway migrations run at application startup. The backend uses Supabase JWT issuer/JWKS settings for resource-server authentication.
+The Spring datasource defaults to local PostgreSQL through `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD`; Supabase PostgreSQL can be selected with `SUPABASE_DB_URL`, `SUPABASE_DB_USER`, and `SUPABASE_DB_PASSWORD`. Flyway migrations run at application startup. The backend validates Clerk session JWTs using Clerk issuer/JWKS settings. See [Render deployment](docs/deployment/RENDER.md) for the Clerk claims and Supabase session-pooler configuration.
 
 ## Razorpay test mode
 

@@ -3,17 +3,15 @@
 Base URL: http://localhost:8080/api/v1
 Swagger UI: http://localhost:8080/swagger-ui.html
 
-Protected endpoints require Authorization: Bearer <Supabase access_token>. Tokens are issued and refreshed by Supabase Auth; the API verifies their signature with Supabase JWKS and validates the issuer.
+Protected endpoints require Authorization: Bearer <Clerk session token>. Tokens are issued by Clerk; the API verifies their signature with Clerk JWKS and validates the issuer. Configure session claims `email`, `full_name`, and `phone` in Clerk as described in the Render deployment guide.
 
 ## Auth
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| POST | /auth/register | Public | Create a Supabase Auth user and CloudPay profile |
-| POST | /auth/login | Public | Password grant through Supabase Auth |
-| POST | /auth/refresh | Public | Refresh a Supabase session |
+| POST | /auth/sync | User | Create or update the CloudPay profile for the authenticated Clerk user |
 
-Register body: { "email": "...", "password": "...", "fullName": "...", "phone": "..." }.
+Clerk handles sign-in, sign-up, verification, and session refresh. CloudPay derives its internal UUID consistently from the Clerk subject.
 
 ## User and banking
 
@@ -42,7 +40,7 @@ Register body: { "email": "...", "password": "...", "fullName": "...", "phone": 
 
 ## Admin
 
-Admin access is based on the role stored in the Supabase Postgres users table.
+Admin access is based on the role stored in the CloudPay user profile table.
 
 | Method | Path | Auth | Description |
 |---|---|---|---|

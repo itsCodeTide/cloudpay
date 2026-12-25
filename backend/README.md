@@ -1,6 +1,6 @@
 ﻿# CloudPay Backend
 
-Production-oriented Spring Boot 3 / Java 21 API for CloudPay. Supabase Auth owns credentials and JWT issuance. Supabase Postgres stores the CloudPay profile, bank account, transaction, and notification tables through JPA/Flyway.
+Spring Boot API for CloudPay. Clerk owns credentials and JWT issuance. Supabase Postgres stores the CloudPay profile integration tables, while JPA/Flyway creates backend ledger and payment tables in the `cloudpay` schema.
 
 ## Run
 
@@ -13,11 +13,11 @@ The API is available at http://localhost:8080/api/v1; Swagger is at http://local
 
 ## Security model
 
-- POST /auth/register, /auth/login, and /auth/refresh delegate to Supabase Auth.
-- Every protected request must carry a Supabase access token.
-- Spring Security validates its signature against SUPABASE_JWKS_URL and validates the issuer.
-- The JWT sub is the Supabase Auth UUID and is also the primary key of the CloudPay users row.
-- Passwords are never stored by this service. Supabase Auth applies its managed password hashing. A BCrypt PasswordEncoder bean remains available for future local credentials and compatibility.
+- POST /auth/sync validates the Clerk JWT and synchronizes the CloudPay profile.
+- Every protected request must carry a Clerk session token.
+- Spring Security validates its signature against `CLERK_JWKS_URL` and validates the Clerk issuer.
+- Clerk subjects are mapped consistently to UUIDs in the frontend and backend; this UUID is the CloudPay user primary key.
+- Passwords are managed by Clerk and never stored by this service. Clerk session tokens must include the `email`, `full_name`, and `phone` claims described in the Render deployment guide.
 - The Supabase secret/service-role key is intentionally not used by the backend.
 
 ## API

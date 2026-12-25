@@ -1,6 +1,6 @@
 # CloudPay database schema
 
-PostgreSQL 16, managed by Flyway. Supabase Auth owns passwords and JWTs; the CloudPay `users.id` stores the authenticated Supabase UUID from the JWT `sub` claim.
+PostgreSQL 16, managed by Flyway in the `cloudpay` schema. Clerk owns passwords and JWTs; the CloudPay `users.id` stores a deterministic UUID derived from the Clerk JWT `sub` claim. Supabase `public.users` supports the Next.js profile integration and has no foreign key to `auth.users`.
 
 Canonical SQL:
 

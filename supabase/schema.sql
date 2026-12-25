@@ -1,12 +1,12 @@
--- CloudPay Supabase schema
+-- CloudPay Supabase schema. Clerk owns identity; this database stores application data.
 -- Paste this into Supabase Dashboard -> SQL Editor for a fresh project.
--- Supabase Auth owns passwords, refresh tokens, and email verification in auth.users.
+-- Clerk owns credentials, verification, and session tokens; this schema stores CloudPay profiles.
 -- Never store the Supabase service-role key or a plaintext password in these tables.
 
 create extension if not exists pgcrypto;
 
 create table if not exists public.users (
-    id uuid primary key references auth.users(id) on delete cascade,
+    id uuid primary key,
     email varchar(255) not null unique,
     password_hash varchar(255),
     pending_email varchar(255),

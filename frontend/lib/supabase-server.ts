@@ -1,6 +1,8 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { User, Transaction, DashboardResponse, GenerateQrResponse } from '@/frontend/types'
 import { NextRequest } from 'next/server'
+import { verifyToken } from '@clerk/nextjs/server'
+import { clerkUserIdToUuid } from './clerk-user-id'
 
 function requiredEnv(...names: string[]) {
   const value = names.map(name => process.env[name]).find(Boolean)
@@ -128,17 +130,24 @@ export async function getUserFromHeader(
   const token = authHeader.substring(7).trim()
   if (!token) return null
 
-  // Supabase's server verifies signature, issuer, expiry and user revocation.
-  const { data: authData } = await supabaseAdmin.auth.getUser(token)
-  if (authData?.user) {
-    const user = authData.user
+  try {
+    const parties = requiredEnv('CLERK_AUTHORIZED_PARTIES').split(',').map(value => value.trim()).filter(Boolean)
+    const claims = await verifyToken(token, {
+      secretKey: requiredEnv('CLERK_SECRET_KEY'),
+      issuer: requiredEnv('CLERK_ISSUER_URL'),
+      authorizedParties: parties,
+    })
+    const subject = typeof claims.sub === 'string' ? claims.sub : ''
+    const email = typeof claims.email === 'string' ? claims.email : ''
+    if (!subject || !email) return null
     return ensureUserProfile(
-      user.id,
-      user.email || '',
-      user.user_metadata?.full_name,
-      user.user_metadata?.phone
+      clerkUserIdToUuid(subject),
+      email,
+      typeof claims.full_name === 'string' ? claims.full_name : undefined,
+      typeof claims.phone === 'string' ? claims.phone : undefined,
     )
+  } catch (error) {
+    console.warn('[ClerkAuth] Session token verification failed')
+    return null
   }
-
-  return null
 }

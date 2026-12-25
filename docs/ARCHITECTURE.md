@@ -1,12 +1,12 @@
 # Architecture
 
-CloudPay is a modular monolith. The browser uses Next.js 16 and TypeScript; Next route handlers are kept as presentation proxies for transfer, QR payment and transaction history. Spring Boot 4.2 owns financial writes. PostgreSQL is authoritative; Supabase Auth issues JWTs verified against the configured issuer/JWKS.
+CloudPay is a modular monolith. The browser uses Next.js 16 and TypeScript; Next route handlers are kept as presentation proxies for transfer, QR payment and transaction history. Spring Boot 4.2 owns financial writes. Supabase PostgreSQL is authoritative; Clerk issues session JWTs verified against the configured issuer/JWKS.
 
 ```mermaid
 flowchart TB
   U[Customer / operator] --> FE[Next.js App Router]
   FE --> API[Spring MVC API]
-  API --> AUTH[Supabase Auth JWKS]
+  API --> AUTH[Clerk session JWT / JWKS]
   API --> DB[(PostgreSQL)]
   DB --> LEDGER[Immutable double-entry journal]
   DB --> OB[Outbox]
