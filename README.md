@@ -14,34 +14,7 @@ flowchart LR
   Outbox -. publisher is pending .-> Kafka[(Kafka)]
   API -. rate limit/cache integration pending .-> Redis[(Redis)]
 ```
-
-sequenceDiagram
-    participant C as Customer
-    participant W as Next.js
-    participant A as Spring Boot
-    participant P as PostgreSQL
-    participant R as Razorpay
-    participant K as Kafka
-
-    C->>W: Start payment
-    W->>A: Create payment intent
-    A->>P: Persist intent
-    A->>R: Create provider order
-    R-->>A: Provider order ID
-    A->>P: Persist order mapping
-    A-->>W: Checkout details
-    W->>R: Complete sandbox checkout
-    R-->>W: Payment response
-    W->>A: Verify payment
-    A->>R: Verify provider payment
-    R-->>A: Payment status
-    R->>A: Signed webhook
-    A->>P: Persist and deduplicate event
-    A->>P: Atomic ledger posting
-    A->>P: Create outbox event
-    A->>P: Commit
-    A->>K: Publish committed event
-    A-->>W: Canonical payment status
+<img width="2756" height="2394" alt="image" src="https://github.com/user-attachments/assets/c204432c-7dae-458b-8eaf-d9faf0390123" />
 
 
 Next.js is the UI and safe request proxy. Spring is authoritative for the existing transfer path. Flyway V8 adds immutable journal/entry tables, minor-unit amounts, persistent intent/refund/reconciliation/webhook/outbox storage, and a paise opening-balance backfill. The current application still has legacy account balance projections and some non-financial Next.js endpoints; see [known gaps](#implementation-status).
