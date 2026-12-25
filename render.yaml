@@ -32,7 +32,7 @@ services:
       - key: CLERK_ISSUER_URL
         value: https://steady-dinosaur-2443.clerk.accounts.dev
       - key: CLERK_AUTHORIZED_PARTIES
-        value: http://localhost:3000,https://cloudpay-web-kdfx.onrender.com
+        value: http://localhost:3000,https://cloudpay-web.onrender.com
       - key: BACKEND_API_URL
         fromService:
           type: web
@@ -72,7 +72,7 @@ services:
       - key: CLERK_JWKS_URL
         value: https://steady-dinosaur-2443.clerk.accounts.dev/.well-known/jwks.json
       - key: CORS_ALLOWED_ORIGINS
-        value: https://cloudpay-web-kdfx.onrender.com
+        value: https://cloudpay-web.onrender.com
       - key: DEMO_MODE
         value: "true"
       - key: DEMO_INITIAL_BALANCE_MINOR

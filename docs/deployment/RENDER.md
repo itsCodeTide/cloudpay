@@ -40,20 +40,20 @@ Save the template, then sign out and sign in again so the browser receives a tok
 
 For a new deployment, choose **New > Blueprint**, connect `itsCodeTide/cloudpay`, and select `version-2`. Enter the three database values above and `SUPABASE_SECRET_KEY` / `CLERK_SECRET_KEY` when Render prompts for secrets.
 
-For already-created `cloudpay-api-kdfx` and `cloudpay-web-kdfx` services, Render does not overwrite existing `sync:false` values during Blueprint sync. Set or verify these manually in each service's **Environment** page:
+For already-created `cloudpay-api` and `cloudpay-web` services, Render does not overwrite existing `sync:false` values during Blueprint sync. Set or verify these manually in each service's **Environment** page:
 
 - `cloudpay-api`: `SUPABASE_DB_URL`, `SUPABASE_DB_USER=postgres.mgkihqlucrzghwzicptd`, `SUPABASE_DB_PASSWORD`.
 - `cloudpay-web`: `SUPABASE_SECRET_KEY`, `CLERK_SECRET_KEY`.
 
-The Blueprint is configured for the `cloudpay-web-kdfx.onrender.com` origin. If Render gives the service another hostname, update `CLERK_AUTHORIZED_PARTIES` on the frontend and `CORS_ALLOWED_ORIGINS` on the API to match it exactly, then redeploy both services.
+The Blueprint is configured for the `cloudpay-web.onrender.com` origin. If Render gives the service another hostname, update `CLERK_AUTHORIZED_PARTIES` on the frontend and `CORS_ALLOWED_ORIGINS` on the API to match it exactly, then redeploy both services.
 
 The old `cloudpay-db-kdfx` Render database from the earlier Blueprint is no longer referenced. Removing a resource from a Blueprint leaves it unmanaged; inspect it and delete it manually in Render only if you confirm it contains no data you need.
 
 ## 5. Verify the deployment
 
-- Frontend: `https://cloudpay-web-kdfx.onrender.com/`
-- API health: `https://cloudpay-api-kdfx.onrender.com/actuator/health`
-- API docs: `https://cloudpay-api-kdfx.onrender.com/swagger-ui.html`
+- Frontend: `https://cloudpay-web.onrender.com/`
+- API health: `https://cloudpay-api.onrender.com/actuator/health`
+- API docs: `https://cloudpay-api.onrender.com/swagger-ui.html`
 
 Sign up through Clerk, open the app, and confirm the profile sync finishes. Then try a sandbox wallet transfer between two CloudPay users. `DEMO_MODE=true` creates synthetic ledger activity only; it does not settle real UPI payments. Razorpay remains separate and requires its own test credentials and webhook configuration before use. Render free web services can sleep when idle.
 
