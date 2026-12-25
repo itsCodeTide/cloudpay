@@ -16,7 +16,23 @@ export default function LoginPage() {
           <h1 className="auth-title">Welcome back</h1>
           <p className="auth-subtitle">Sign in securely with Clerk</p>
         </div>
-        <SignIn routing="hash" signUpUrl="/register" />
+        <SignIn
+          routing="hash"
+          signUpUrl="/register"
+          fallbackRedirectUrl="/"
+          appearance={{
+            elements: {
+              rootBox: 'w-full',
+              cardBox: 'w-full shadow-none',
+              card: 'w-full border-0 bg-transparent p-0 shadow-none',
+              headerTitle: 'hidden',
+              headerSubtitle: 'hidden',
+              formFieldInput: 'min-h-11 rounded-lg',
+              formButtonPrimary: 'min-h-11 rounded-lg',
+              socialButtonsBlockButton: 'min-h-11 rounded-lg',
+            },
+          }}
+        />
         <p className="auth-footer">
           New to CloudPay? <Link href="/register" className="auth-link">Create an account</Link>
         </p>

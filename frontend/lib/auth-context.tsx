@@ -13,6 +13,7 @@ interface AuthContextValue {
   error: string | null
   notice: string | null
   updateUser: (user: User) => void
+  retryProfileSync: () => void
   logout: () => Promise<void>
   clearError: () => void
 }
@@ -23,9 +24,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { isLoaded, isSignedIn, getToken } = useClerkAuth()
   const { signOut } = useClerk()
   const { user: clerkUser } = useUser()
+  const clerkUserId = clerkUser?.id
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [syncAttempt, setSyncAttempt] = useState(0)
   const mountedRef = useRef(true)
 
   useEffect(() => {
@@ -35,7 +38,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     async function syncProfile() {
       if (!isLoaded) return
-      if (!isSignedIn || !clerkUser) {
+      if (!isSignedIn || !clerkUserId) {
         sessionStorage.clear()
         if (!ignore && mountedRef.current) {
           setUser(null)
@@ -65,11 +68,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     void syncProfile()
     return () => { ignore = true }
-  }, [isLoaded, isSignedIn, clerkUser?.id, getToken])
+  }, [isLoaded, isSignedIn, clerkUserId, getToken, syncAttempt])
 
   const updateUser = useCallback((nextUser: User) => {
     setUser(nextUser)
     sessionStorage.saveUser(nextUser)
+  }, [])
+
+  const retryProfileSync = useCallback(() => {
+    setError(null)
+    setIsLoading(true)
+    setSyncAttempt(attempt => attempt + 1)
   }, [])
 
   const logout = useCallback(async () => {
@@ -83,14 +92,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<AuthContextValue>(() => ({
     user,
-    isAuthenticated: Boolean(user && isLoaded && isSignedIn),
+    // Clerk owns authentication; profile sync is a separate step. Keeping these
+    // states separate prevents a temporary API failure from sending signed-in
+    // users back to Clerk and immediately redirecting them to the app again.
+    isAuthenticated: Boolean(isLoaded && isSignedIn),
     isLoading,
     error,
     notice: null,
     updateUser,
+    retryProfileSync,
     logout,
     clearError: () => setError(null),
-  }), [user, isLoaded, isSignedIn, isLoading, error, updateUser, logout])
+  }), [user, isLoaded, isSignedIn, isLoading, error, updateUser, retryProfileSync, logout])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
