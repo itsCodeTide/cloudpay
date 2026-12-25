@@ -33,4 +33,17 @@ class LedgerPostingServiceTest {
                 service.postWalletTransfer(UUID.randomUUID(), UUID.randomUUID(), new BigDecimal("1.001"), "CP-TEST"));
         verifyNoInteractions(jdbc);
     }
+
+    @Test
+    void sandboxOpeningIsAConfiguredServerSideBalancedPosting() {
+        UUID wallet = UUID.randomUUID(), user = UUID.randomUUID();
+        UUID walletLedger = UUID.randomUUID(), fundingLedger = UUID.randomUUID();
+        when(jdbc.queryForObject(contains("wallet_account_id"), eq(UUID.class), eq(wallet))).thenReturn(walletLedger);
+        when(jdbc.queryForObject(contains("SYSTEM:OPENING_CASH:INR"), eq(UUID.class))).thenReturn(fundingLedger);
+
+        service.postSandboxOpening(wallet, user, 500000);
+
+        verify(jdbc).update(contains("journal_transactions"), any(UUID.class), eq("SANDBOX_OPENING:" + user), eq("SANDBOX_OPENING"), eq(wallet.toString()));
+        verify(jdbc).update(contains("ledger_entries"), any(UUID.class), eq(fundingLedger), eq(500000L), any(UUID.class), eq(walletLedger), eq(500000L));
+    }
 }

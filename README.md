@@ -21,6 +21,8 @@ Next.js is the UI and safe request proxy. Spring is authoritative for the existi
 
 Internal transfers are synthetic sandbox ledger activity. A transfer locks the source and destination account records in stable UUID order, updates balance projections, records transaction history, posts a debit and credit in integer paise, and creates an outbox row in one Spring database transaction. PostgreSQL checks journal balance at commit and prevents journal/entry updates and deletes. Corrections need reversal or adjustment journals.
 
+When `DEMO_MODE=true`, a user's first wallet account receives the server-configured `DEMO_INITIAL_BALANCE_MINOR` (default 500,000 paise / ₹5,000) through a balanced opening journal. The browser cannot choose this amount, and a unique journal reference prevents a second opening credit for that user.
+
 INR values are represented as `BigDecimal` at the API boundary and converted with exact scale to `BIGINT` paise before ledger posting. The browser amount can request a transfer, but it cannot authorize an external payment credit. Razorpay endpoints return 503 while unavailable; there is no missing-secret success path.
 
 ## Repository
@@ -35,6 +37,8 @@ INR values are represented as `BigDecimal` at the API boundary and converted wit
 ## Local development
 
 Prerequisites: Node.js 24+, pnpm 12, Java 21+ (Java 24 was used for local verification), Docker Desktop, and a Supabase Auth project for sign-in. Copy `.env.example` to `.env` and set Supabase values. No payment secret is needed for local wallet sandbox behavior.
+
+Apply `supabase/schema.sql` to the Supabase project for existing Next.js registration/profile flows. Spring Flyway applies its schema to local PostgreSQL. The `/api/auth/sync` proxy creates the authenticated user profile in Spring's database after login so wallet operations can resolve that Supabase user ID.
 
 ```powershell
 pnpm install --frozen-lockfile

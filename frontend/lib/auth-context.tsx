@@ -135,9 +135,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const session = await authService.login(payload)
       if (!session.accessToken) throw new Error('Login succeeded without an access token')
-      sessionStorage.save(session)
-      if (mountedRef.current) setUser(session.user)
+      sessionStorage.saveTokens(session.accessToken, session.refreshToken)
+      const profile = await authService.sync()
+      const syncedSession = { ...profile, accessToken: session.accessToken, refreshToken: session.refreshToken }
+      sessionStorage.save(syncedSession)
+      if (mountedRef.current) setUser(profile.user)
     } catch (err) {
+      sessionStorage.clear()
       const message = getApiErrorMessage(err, 'Unable to sign in. Check your email and password.')
       if (mountedRef.current) setError(message)
       throw err
@@ -177,10 +181,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         return false
       }
-      sessionStorage.save(session)
-      if (mountedRef.current) setUser(session.user)
+      sessionStorage.saveTokens(session.accessToken, session.refreshToken)
+      const profile = await authService.sync()
+      sessionStorage.save({ ...profile, accessToken: session.accessToken, refreshToken: session.refreshToken })
+      if (mountedRef.current) setUser(profile.user)
       return true
     } catch (err) {
+      sessionStorage.clear()
       const message = getApiErrorMessage(err, 'Unable to create account. Please try again.')
       if (mountedRef.current) setError(message)
       throw err

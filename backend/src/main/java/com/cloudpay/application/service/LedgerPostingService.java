@@ -28,6 +28,23 @@ public class LedgerPostingService {
         return journalId;
     }
 
+    /** One-time, server-configured synthetic opening credit for a demo user's first wallet. */
+    public UUID postSandboxOpening(UUID walletId, UUID userId, long amountMinor) {
+        if (amountMinor <= 0) throw new IllegalArgumentException("Sandbox opening amount must be positive");
+        UUID walletLedgerId = findWalletLedgerAccount(walletId);
+        UUID fundingLedgerId = jdbc.queryForObject("select id from ledger_accounts where account_code = 'SYSTEM:OPENING_CASH:INR'",
+                UUID.class);
+        UUID journalId = UUID.randomUUID();
+        jdbc.update("insert into journal_transactions(id,journal_ref,transaction_type,source_reference,currency) values (?,?,?,?, 'INR')",
+                journalId, "SANDBOX_OPENING:" + userId, "SANDBOX_OPENING", walletId.toString());
+        jdbc.update("insert into ledger_entries(journal_id,account_id,entry_side,amount_minor,currency) values (?,?, 'DEBIT',?,'INR'),(?,?, 'CREDIT',?,'INR')",
+                journalId, fundingLedgerId, amountMinor, journalId, walletLedgerId, amountMinor);
+        String payload = "{\"userId\":\"" + userId + "\",\"walletId\":\"" + walletId + "\",\"amountMinor\":" + amountMinor + "}";
+        jdbc.update("insert into outbox_events(aggregate_type,aggregate_id,event_type,payload) values ('WALLET',?,?,cast(? as jsonb))",
+                walletId, "SANDBOX_WALLET_OPENED", payload);
+        return journalId;
+    }
+
     private UUID findWalletLedgerAccount(UUID walletId) {
         return jdbc.queryForObject("select id from ledger_accounts where wallet_account_id = ? and status = 'ACTIVE'",
                 UUID.class, walletId);

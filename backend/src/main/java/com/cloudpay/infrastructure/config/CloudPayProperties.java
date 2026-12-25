@@ -13,6 +13,8 @@ import org.springframework.context.annotation.Configuration;
 public class CloudPayProperties {
     private Cors cors = new Cors();
     private String upiHandle = "@cloudpay";
+    private boolean demoMode = false;
+    private long demoInitialBalanceMinor = 500000;
     private Supabase supabase = new Supabase();
     private Redis redis = new Redis();
     private Events events = new Events();
