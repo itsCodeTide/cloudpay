@@ -16,6 +16,7 @@ public class Transaction {
     private String receiverUpiId;
     private BigDecimal amount;
     private String remark;
+    private String idempotencyKey;
     private TransactionStatus status;
     private Instant createdAt;
     private Instant completedAt;
@@ -138,6 +139,9 @@ public class Transaction {
     public void setRemark(String remark) {
         this.remark = remark;
     }
+
+    public String getIdempotencyKey() { return idempotencyKey; }
+    public void setIdempotencyKey(String idempotencyKey) { this.idempotencyKey = idempotencyKey; }
 
     public TransactionStatus getStatus() {
         return status;

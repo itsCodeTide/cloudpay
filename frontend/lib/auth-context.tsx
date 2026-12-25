@@ -16,7 +16,7 @@ interface AuthContextValue {
   notice: string | null
   updateUser: (user: User) => void
   login: (payload: LoginPayload) => Promise<void>
-  loginWithGoogle: () => Promise<User>
+  loginWithGoogle: () => Promise<void>
   register: (payload: RegisterPayload) => Promise<boolean>
   logout: () => Promise<void>
   clearError: () => void
@@ -146,36 +146,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
-  const loginWithGoogle = useCallback(async (): Promise<User> => {
+  const loginWithGoogle = useCallback(async (): Promise<void> => {
     setError(null)
     setNotice(null)
     setIsLoading(true)
     try {
-      const { signInWithGooglePopup } = await import('@/frontend/lib/firebase')
-      const cred = await signInWithGooglePopup()
-      const googleUser = cred.user
-      const idToken = await googleUser.getIdToken()
-
-      const res = await fetch('/api/auth/google', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: googleUser.email,
-          fullName: googleUser.displayName || googleUser.email?.split('@')[0],
-          uid: googleUser.uid,
-          idToken,
-          photoUrl: googleUser.photoURL,
-        }),
+      const { error: authError } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: `${window.location.origin}/auth/callback` },
       })
-
-      const data = await res.json()
-      if (!res.ok) {
-        throw new Error(data.message || 'Google authentication failed')
-      }
-
-      sessionStorage.save(data)
-      if (mountedRef.current) setUser(data.user)
-      return data.user
+      if (authError) throw authError
     } catch (err: unknown) {
       const message = getApiErrorMessage(err, 'Google sign-in was cancelled or failed.')
       if (mountedRef.current) setError(message)

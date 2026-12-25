@@ -16,6 +16,8 @@ public interface TransactionRepository {
 
     Optional<Transaction> findByTransactionRef(String transactionRef);
 
+    Optional<Transaction> findBySenderAndIdempotencyKey(UUID senderId, String idempotencyKey);
+
     List<Transaction> findByUserId(UUID userId, int page, int size);
 
     long countByUserId(UUID userId);

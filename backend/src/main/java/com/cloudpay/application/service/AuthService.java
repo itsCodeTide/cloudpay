@@ -20,13 +20,11 @@ public class AuthService {
     private final SupabaseAuthClient auth;
     private final UserService users;
     private final UserDtoMapper mapper;
-    private final com.cloudpay.infrastructure.security.JwtService jwtService;
 
-    public AuthService(SupabaseAuthClient auth, UserService users, UserDtoMapper mapper, com.cloudpay.infrastructure.security.JwtService jwtService) {
+    public AuthService(SupabaseAuthClient auth, UserService users, UserDtoMapper mapper) {
         this.auth = auth;
         this.users = users;
         this.mapper = mapper;
-        this.jwtService = jwtService;
     }
 
     @Transactional
@@ -36,11 +34,7 @@ public class AuthService {
             throw new DomainException("Supabase did not return a user");
         }
         User user = users.ensureProfile(UUID.fromString(result.user().id()), request.email(), request.fullName(), request.phone());
-        if (result.accessToken() == null) {
-            String token = jwtService.generateAccessToken(user.getEmail(), Map.of("sub", user.getId().toString(), "role", user.getRole().name()));
-            String refresh = jwtService.generateRefreshToken(user.getEmail());
-            return new AuthResponse(token, refresh, "bearer", 86400, mapper.toResponse(user));
-        }
+        if (result.accessToken() == null) throw new DomainException("Supabase did not issue a session. Complete email confirmation and sign in.");
         return toResponse(result, mapper.toResponse(user));
     }
     @Transactional

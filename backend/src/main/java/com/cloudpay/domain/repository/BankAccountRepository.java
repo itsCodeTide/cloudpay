@@ -14,6 +14,9 @@ public interface BankAccountRepository {
 
     Optional<BankAccount> findByIdAndUserId(UUID id, UUID userId);
 
+    /** Locks the requested accounts in stable UUID order for a transfer transaction. */
+    List<BankAccount> lockByIds(List<UUID> ids);
+
     List<BankAccount> findByUserId(UUID userId);
 
     Optional<BankAccount> findPrimaryByUserId(UUID userId);

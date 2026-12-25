@@ -1,7 +1,6 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { User, Transaction, DashboardResponse, GenerateQrResponse } from '@/frontend/types'
 import { NextRequest } from 'next/server'
-import crypto from 'crypto'
 
 function requiredEnv(...names: string[]) {
   const value = names.map(name => process.env[name]).find(Boolean)
@@ -9,20 +8,28 @@ function requiredEnv(...names: string[]) {
   return value
 }
 
-const supabaseUrl = requiredEnv('SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_URL')
-const supabaseSecret = requiredEnv('SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY')
-const supabaseAnon = requiredEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY')
+function lazyClient(resolve: () => SupabaseClient<any>) {
+  return new Proxy({} as SupabaseClient<any>, {
+    get(_target, property) {
+      const client = resolve()
+      const value: unknown = Reflect.get(client, property, client)
+      return typeof value === 'function' ? value.bind(client) : value
+    },
+  })
+}
 
-// Admin client for backend operations (bypasses RLS to reliably manage tables)
-export const supabaseAdmin = createClient(supabaseUrl, supabaseSecret, {
-  auth: {
-    autoRefreshToken: false,
-    persistSession: false,
-  },
-})
+// Resolve secrets at request time so production credentials are never required
+// as Docker/Next build arguments or in CI build environments.
+export const supabaseAdmin = lazyClient(() => createClient(
+  requiredEnv('SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_URL'),
+  requiredEnv('SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY'),
+  { auth: { autoRefreshToken: false, persistSession: false } },
+))
 
-// Standard client for public/auth calls
-export const supabaseClient = createClient(supabaseUrl, supabaseAnon)
+export const supabaseClient = lazyClient(() => createClient(
+  requiredEnv('SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_URL'),
+  requiredEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'),
+))
 
 export function mapUser(row: any): User {
   return {
@@ -107,90 +114,7 @@ export async function ensureUserProfile(
     if (updated) userRow = updated
   }
 
-  // Ensure default bank account exists
-  const { data: existingBank } = await supabaseAdmin
-    .from('bank_accounts')
-    .select('id')
-    .eq('user_id', userId)
-    .limit(1)
-
-  if (!existingBank || existingBank.length === 0) {
-    const randomAcc = '9876' + Math.floor(10000000 + Math.random() * 90000000)
-    await supabaseAdmin.from('bank_accounts').insert({
-      user_id: userId,
-      account_number: randomAcc,
-      ifsc_code: 'CLOD0001234',
-      bank_name: 'State Bank of India',
-      account_holder_name: safeFullName,
-      upi_id: `${cleanHandle}${randomAcc.slice(-4)}@cloudpay`,
-      upi_name: safeFullName,
-      upi_number: null,
-      balance: 50000.0, // initial test balance
-      currency: 'INR',
-      is_primary: true,
-    })
-  }
-
   return mapUser(userRow)
-}
-
-/**
- * Sign an internal HS256 JWT for session management (used for Google OAuth and testing)
- */
-export function signUserToken(
-  userId: string,
-  email: string,
-  role = 'USER',
-  expiresInSeconds = 86400
-): string {
-  const secret =
-    process.env.JWT_SECRET ||
-    'cloudpay-jwt-secret-key-for-local-dev-min-256-bits-long-replace-in-prod'
-  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url')
-  const now = Math.floor(Date.now() / 1000)
-  const payload = Buffer.from(
-    JSON.stringify({
-      sub: userId,
-      email,
-      role,
-      iss: 'cloudpay',
-      iat: now,
-      exp: now + expiresInSeconds,
-    })
-  ).toString('base64url')
-
-  const signature = crypto
-    .createHmac('sha256', secret)
-    .update(`${header}.${payload}`)
-    .digest('base64url')
-
-  return `${header}.${payload}.${signature}`
-}
-
-export function verifyUserToken(
-  token: string
-): { sub: string; email: string; role?: string } | null {
-  try {
-    const parts = token.split('.')
-    if (parts.length !== 3) return null
-    const [header, payload, signature] = parts
-    const secret =
-      process.env.JWT_SECRET ||
-      'cloudpay-jwt-secret-key-for-local-dev-min-256-bits-long-replace-in-prod'
-    const expectedSig = crypto
-      .createHmac('sha256', secret)
-      .update(`${header}.${payload}`)
-      .digest('base64url')
-
-    if (signature !== expectedSig) return null
-
-    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'))
-    const now = Math.floor(Date.now() / 1000)
-    if (data.exp && data.exp < now) return null
-    return data
-  } catch {
-    return null
-  }
 }
 
 export async function getUserFromHeader(
@@ -204,21 +128,7 @@ export async function getUserFromHeader(
   const token = authHeader.substring(7).trim()
   if (!token) return null
 
-  // 1. Check custom HS256 signed CloudPay JWT (Google OAuth, developer tokens)
-  const verified = verifyUserToken(token)
-  if (verified && verified.sub) {
-    const { data: userRow } = await supabaseAdmin
-      .from('users')
-      .select('*')
-      .eq('id', verified.sub)
-      .single()
-
-    if (userRow) {
-      return mapUser(userRow)
-    }
-  }
-
-  // 2. Verify token with Supabase Auth
+  // Supabase's server verifies signature, issuer, expiry and user revocation.
   const { data: authData } = await supabaseAdmin.auth.getUser(token)
   if (authData?.user) {
     const user = authData.user
@@ -229,22 +139,6 @@ export async function getUserFromHeader(
       user.user_metadata?.phone
     )
   }
-
-  // 3. Fallback: unverified payload extraction for developer testing / demo tokens
-  try {
-    const parts = token.split('.')
-    if (parts.length === 3) {
-      const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'))
-      if (payload && payload.sub) {
-        const { data: userRow } = await supabaseAdmin
-          .from('users')
-          .select('*')
-          .eq('id', payload.sub)
-          .single()
-        if (userRow) return mapUser(userRow)
-      }
-    }
-  } catch {}
 
   return null
 }
