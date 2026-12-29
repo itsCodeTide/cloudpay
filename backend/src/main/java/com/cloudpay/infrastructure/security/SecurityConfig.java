@@ -66,12 +66,12 @@ public class SecurityConfig {
     @Bean
     JwtDecoder jwtDecoder(CloudPayProperties properties) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder
-            .withJwkSetUri(properties.getSupabase().getJwksUrl())
+            .withJwkSetUri(properties.getClerk().getJwksUrl())
             .build();
-        // Validate issuer matches Supabase project
+        // Validate the exact Clerk instance issuer.
         decoder.setJwtValidator(
             JwtValidators.createDefaultWithIssuer(
-                properties.getSupabase().getUrl() + "/auth/v1"
+                properties.getClerk().getIssuerUrl()
             )
         );
         return decoder;

@@ -1130,7 +1130,7 @@ function ProfileView({ go }: { go: (v: View) => void }) {
     try {
       const result = await userService.updateProfile(profileForm)
       updateUser(result.user)
-      setOk(result.emailChangePending ? 'Profile updated. Check the new email inbox and confirm the address before it becomes active.' : 'Profile details updated securely.')
+      setOk('Profile details updated securely.')
     } catch (err) { setError(getApiErrorMessage(err, 'Unable to update profile')) }
     finally { setSavingProfile(false) }
   }
@@ -1205,8 +1205,8 @@ function ProfileView({ go }: { go: (v: View) => void }) {
           <form onSubmit={saveProfile} className="grid gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-2 text-sm font-medium">Full name<Input required maxLength={150} value={profileForm.fullName} onChange={e => setProfileForm(form => ({ ...form, fullName: e.target.value }))} /></label>
             <label className="flex flex-col gap-2 text-sm font-medium">Phone number<Input required maxLength={20} inputMode="tel" value={profileForm.phone} onChange={e => setProfileForm(form => ({ ...form, phone: e.target.value }))} /></label>
-            <label className="flex flex-col gap-2 text-sm font-medium sm:col-span-2">Email address<Input required type="email" value={profileForm.email} onChange={e => setProfileForm(form => ({ ...form, email: e.target.value }))} /></label>
-            <p className="text-xs text-muted-foreground sm:col-span-2">Changing email sends a verification message. The old email remains active until confirmation.</p>
+            <label className="flex flex-col gap-2 text-sm font-medium sm:col-span-2">Email address<Input type="email" value={profileForm.email} disabled /></label>
+            <p className="text-xs text-muted-foreground sm:col-span-2">Email is managed by Clerk. Update it from your Clerk account settings.</p>
             <Button type="submit" disabled={savingProfile} className="sm:col-span-2">{savingProfile ? <Loader2 className="size-4 animate-spin" /> : 'Save personal details'}</Button>
           </form>
         </CardContent>

@@ -47,6 +47,13 @@ public class BankAccountRepositoryAdapter implements BankAccountRepository {
         return jpaRepository.findByIdAndUser_Id(id, userId).map(mapper::toDomain);
     }
 
+    @Override
+    public List<BankAccount> lockByIds(List<UUID> ids) {
+        if (ids == null || ids.isEmpty()) return List.of();
+        return jpaRepository.findAllByIdForUpdate(ids.stream().distinct().sorted().toList())
+                .stream().map(mapper::toDomain).toList();
+    }
+
     @Override public Optional<BankAccount> findByUpiId(String upiId) { return jpaRepository.findByUpiIdIgnoreCase(upiId).map(mapper::toDomain); }
     @Override public boolean existsByUpiId(String upiId) { return jpaRepository.existsByUpiIdIgnoreCase(upiId); }
     @Override public void delete(BankAccount bankAccount) { jpaRepository.deleteById(bankAccount.getId()); }

@@ -4,7 +4,7 @@ import { apiRequest } from './api-client'
 export const userService = {
   // GET /api/users/me — handled by app/api/users/me/route.ts
   me: () => apiRequest<User>({ url: '/users/me', method: 'GET' }),
-  updateProfile: (data: { fullName: string; phone: string; email: string }) => apiRequest<UpdateProfileResponse>({ url: '/users/me', method: 'PATCH', data }),
+  updateProfile: (data: { fullName: string; phone: string; email: string }) => apiRequest<UpdateProfileResponse>({ url: '/users/me', method: 'PUT', data }),
   // GET /api/dashboard — handled by app/api/dashboard/route.ts
   dashboard: () => apiRequest<DashboardResponse>({ url: '/dashboard', method: 'GET' }),
   checkBalance: (pin: string) => apiRequest<BalanceResponse>({ url: '/dashboard/balance', method: 'POST', data: { pin } }),

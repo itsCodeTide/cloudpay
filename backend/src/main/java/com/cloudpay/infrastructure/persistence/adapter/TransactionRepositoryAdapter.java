@@ -52,6 +52,11 @@ public class TransactionRepositoryAdapter implements TransactionRepository {
     }
 
     @Override
+    public Optional<Transaction> findBySenderAndIdempotencyKey(UUID senderId, String idempotencyKey) {
+        return jpaRepository.findBySender_IdAndIdempotencyKey(senderId, idempotencyKey).map(mapper::toDomain);
+    }
+
+    @Override
     public List<Transaction> findByUserId(UUID userId, int page, int size) {
         return jpaRepository.findByUserId(userId, PageRequest.of(page, size)).stream()
                 .map(mapper::toDomain)

@@ -11,22 +11,17 @@ import org.springframework.context.annotation.Configuration;
 @EnableConfigurationProperties
 @ConfigurationProperties(prefix = "cloudpay")
 public class CloudPayProperties {
-    private Jwt jwt = new Jwt();
     private Cors cors = new Cors();
     private String upiHandle = "@cloudpay";
+    private boolean demoMode = false;
+    private long demoInitialBalanceMinor = 500000;
     private Supabase supabase = new Supabase();
+    private Clerk clerk = new Clerk();
     private Redis redis = new Redis();
     private Events events = new Events();
     private Messaging messaging = new Messaging();
     private Backup backup = new Backup();
     private DisasterRecovery disasterRecovery = new DisasterRecovery();
-
-    @Getter @Setter
-    public static class Jwt {
-        private String secret = "change-me-to-a-256-bit-secret-key-in-production";
-        private long expirationMs = 86400000;
-        private long refreshExpirationMs = 604800000;
-    }
 
     @Getter @Setter
     public static class Cors {
@@ -35,10 +30,16 @@ public class CloudPayProperties {
 
     @Getter @Setter
     public static class Supabase {
-        private String url = "https://qqqrziqluolfidyelgvr.supabase.co";
+        private String url;
         private String publishableKey;
         private String secretKey;
-        private String jwksUrl = "https://qqqrziqluolfidyelgvr.supabase.co/auth/v1/.well-known/jwks.json";
+        private String jwksUrl;
+    }
+
+    @Getter @Setter
+    public static class Clerk {
+        private String issuerUrl;
+        private String jwksUrl;
     }
 
     @Getter @Setter

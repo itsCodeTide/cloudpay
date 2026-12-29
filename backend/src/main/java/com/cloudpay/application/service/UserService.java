@@ -31,6 +31,7 @@ public class UserService {
         });
     }
     public User require(UUID id) { return users.findById(id).orElseThrow(() -> new ResourceNotFoundException("User", id)); }
+    public Optional<User> findById(UUID id) { return users.findById(id); }
     public PinStatusResponse pinStatus(UUID id) { return new PinStatusResponse(require(id).hasTransactionPin()); }
     @Transactional public PinStatusResponse setTransactionPin(UUID id, SetTransactionPinRequest request) {
         if (!Objects.equals(request.pin(), request.confirmPin())) throw new DomainException("PIN and confirmation PIN do not match");

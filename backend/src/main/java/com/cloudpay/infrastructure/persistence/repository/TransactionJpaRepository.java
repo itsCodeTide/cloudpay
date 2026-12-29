@@ -16,6 +16,7 @@ import java.util.UUID;
 public interface TransactionJpaRepository extends JpaRepository<TransactionEntity, UUID> {
 
     Optional<TransactionEntity> findByTransactionRef(String transactionRef);
+    Optional<TransactionEntity> findBySender_IdAndIdempotencyKey(UUID senderId, String idempotencyKey);
 
     @Query("""
             SELECT t FROM TransactionEntity t

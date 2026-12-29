@@ -114,5 +114,5 @@ public class SupabaseAuthClient {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record SupabaseUser(String id, String email, @JsonProperty("user_metadata") Map<String, Object> user_metadata) {}
+    public record SupabaseUser(String id, String email, @JsonProperty("user_metadata") Map<String, Object> userMetadata) {}
 }
